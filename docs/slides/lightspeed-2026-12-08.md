@@ -68,17 +68,18 @@ of the November deck.
 
 # What we changed in your runtime
 
-31 files against `7cb8d1d`, about 5,300 added lines, roughly 2,200 of them production code.
+31 files against your current main, +5,379/-251, about 2,500 of them production code.
 
-Sessions that survive across prompts, ACP hosting, cancellation that interrupts blocked work, viewer-side output gating, per-call usage, provider diagnostics.
+Sessions that survive across prompts, ACP hosting, cancellation that interrupts blocked work, viewer-side output gating, usage observations, provider diagnostics.
 
 We would rather not maintain that as a fork.
 
-https://github.com/openshift/lightspeed-agentic-sandbox/compare/7cb8d1dd207a026127d0d37a2f40bd71bd253b82...djzager:lightspeed-agentic-sandbox:feat/reusable-sessions-acp
+https://github.com/openshift/lightspeed-agentic-sandbox/compare/main...fabianvf:lightspeed-agentic-sandbox:feat/reusable-sessions-acp
 
 <!--
-30 seconds. This is the honest size, not a small transport patch. The next
-slide is the part we think has to be yours.
+30 seconds. This is the honest size, not a small transport patch. Rebased
+onto their current main Dec 2, full suite green: 2,274 passed, 13 skipped.
+The next slide is the part we think has to be yours.
 -->
 
 ---
@@ -90,7 +91,7 @@ slide is the part we think has to be yours.
 - **Graph lifetime.** `query()` builds the graph and clients, answers one prompt, then closes them. We need a second prompt in the same session for turn-limit handoff. Today that means extracting your graph-construction internals. A supported `prepare_graph` interface replaces all of it.
 - **Provider diagnostics.** 401 vs 429 vs 5xx should reach the caller's termination record, with provider wording and response bodies suppressed. Anything else leaks credentials or request content.
 - **Truncation gate.** Raise before tools execute when the provider reports an unfinished response. We hit this in qualification: a run looked successful and produced no plan.
-- **Per-call usage.** Totals arrive after the query completes. We need observations as calls complete, for turn limits and live usage.
+- **Usage observations.** Your per-call usage collection lands the data, but nothing publishes it during the run. We need a live observer surface on that collector plus turn accounting, about 15 lines, working in our branch.
 - **Effort mapping.** The normalized reasoning-effort choice does not reach `output_config.effort` today. Small, we can send a patch.
 
 <!--
@@ -99,6 +100,14 @@ top of it can be consumer-side once it exists. The middle three are things
 any consumer of the runtime hits, not Konveyor special-casing: anyone
 waiting on a blocked tool await, anyone whose caller needs a failure
 reason, anyone reading usage live.
+
+Two design conversations worth having in the room: their step-limit
+recovery (recover a final answer from a partial run) and our turn-limit
+handoff (preserve the session for a follow-up prompt) are two different
+answers to running out of steps, and the session contract should pick one.
+And their decision 0004 moves this code into a shared core, so landing the
+session work before or jointly with that extraction avoids rebasing it
+twice.
 -->
 
 ---
@@ -150,7 +159,7 @@ The operator is a separate track: per-run image selection, placement and credent
 - https://github.com/konveyor/agentic-controller/pull/345 comes out of draft once we agree the split
 
 <!--
-Close on the fork being 35 commits behind their main as of this week: we
-will rebase before splitting anything up. The frozen prototype is a starting
-point, not a take-it-or-leave-it diff.
+Close on the rebase: the branch sits on their current main as of Dec 2
+with the full suite green, 2,274 passed. It is a starting point, not a
+take-it-or-leave-it diff.
 -->
