@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>film selftest</title>
+<body style="margin:0;background:#f3f4f6;font:20px system-ui">
+  <main style="padding:80px">
+    <h1 id="target">A stand-in for the UI</h1>
+    <button id="button">A button</button>
+    <p id="clock"></p>
+  </main>
+  <!-- Something always moving, like a live chat, so nothing reads as a still. -->
+  <script>setInterval(() => (clock.textContent = new Date().toISOString()), 100);</script>
+</body>

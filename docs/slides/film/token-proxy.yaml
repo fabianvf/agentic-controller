@@ -1,0 +1,90 @@
+# Lets the demo Gateway use a short-lived `ant` OAuth token instead of an API
+# key. The harness only sets ANTHROPIC_API_KEY, which the SDK sends as
+# x-api-key, and api.anthropic.com accepts OAuth tokens only as a Bearer
+# token. This forwards to api.anthropic.com with x-api-key swapped for
+# "Authorization: Bearer <token>", the token read from the mounted Secret on
+# every request so record.sh can refresh it mid-take.
+#
+# Point the demo Gateway's endpoint at http://film-token-proxy and give it any
+# placeholder credential. Bodies and other headers pass through untouched.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: film-token-proxy
+data:
+  proxy.py: |
+    import http.client, http.server, ssl
+
+    UPSTREAM = "api.anthropic.com"
+    DROP = {"host", "x-api-key", "authorization", "content-length", "connection", "accept-encoding"}
+
+    class Proxy(http.server.BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+
+        def forward(self):
+            token = open("/token/token").read().strip()
+            body = self.rfile.read(int(self.headers.get("content-length") or 0))
+            headers = {k: v for k, v in self.headers.items() if k.lower() not in DROP}
+            headers["authorization"] = f"Bearer {token}"
+            conn = http.client.HTTPSConnection(UPSTREAM, timeout=3600, context=ssl.create_default_context())
+            conn.request(self.command, self.path, body=body, headers=headers)
+            resp = conn.getresponse()
+            self.send_response(resp.status)
+            for k, v in resp.getheaders():
+                if k.lower() not in ("transfer-encoding", "connection", "content-length"):
+                    self.send_header(k, v)
+            # Stream, so SSE reaches the runtime as it arrives.
+            self.send_header("transfer-encoding", "chunked")
+            self.end_headers()
+            while chunk := resp.read1(65536):
+                self.wfile.write(b"%x\r\n%s\r\n" % (len(chunk), chunk))
+                self.wfile.flush()
+            self.wfile.write(b"0\r\n\r\n")
+            conn.close()
+
+        do_GET = do_POST = forward
+
+        def log_message(self, fmt, *args):
+            # Method, path and status only: no headers, no bodies.
+            print(f"{self.command} {self.path} {args[1] if len(args) > 1 else ''}", flush=True)
+
+    http.server.ThreadingHTTPServer(("", 8080), Proxy).serve_forever()
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: film-token-proxy
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: film-token-proxy}
+  template:
+    metadata:
+      labels: {app: film-token-proxy}
+    spec:
+      containers:
+      - name: proxy
+        image: registry.access.redhat.com/ubi9/python-312:latest
+        command: ["python3", "/proxy/proxy.py"]
+        ports:
+        - containerPort: 8080
+        readinessProbe:
+          tcpSocket: {port: 8080}
+        volumeMounts:
+        - {name: proxy, mountPath: /proxy}
+        - {name: token, mountPath: /token}
+      volumes:
+      - name: proxy
+        configMap: {name: film-token-proxy}
+      - name: token
+        secret: {secretName: film-anthropic-token}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: film-token-proxy
+spec:
+  selector: {app: film-token-proxy}
+  ports:
+  - port: 80
+    targetPort: 8080
