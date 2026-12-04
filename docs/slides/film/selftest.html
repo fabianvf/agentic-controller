@@ -5,8 +5,7 @@
   <main style="padding:80px">
     <h1 id="target">A stand-in for the UI</h1>
     <button id="button">A button</button>
-    <p id="clock"></p>
   </main>
-  <!-- Something always moving, like a live chat, so nothing reads as a still. -->
-  <script>setInterval(() => (clock.textContent = new Date().toISOString()), 100);</script>
+  <!-- Deliberately still: a moving page hides the recorder skipping frames,
+       which the overlay's repaint tick in overlay.js exists to prevent. -->
 </body>

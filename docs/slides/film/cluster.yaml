@@ -1,0 +1,44 @@
+# The demo's Konveyor resources, applied into the Hub namespace after
+# token-proxy.yaml. record.sh creates the film-anthropic-token Secret the proxy
+# reads; the Gateway's own credential is a placeholder the proxy drops.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: film-placeholder-credential
+stringData:
+  api-key: placeholder-the-token-proxy-supplies-the-real-one
+---
+apiVersion: konveyor.io/v1alpha1
+kind: Gateway
+metadata:
+  name: film-haiku
+spec:
+  provider: anthropic
+  endpoint: http://film-token-proxy.konveyor-tackle.svc
+  credentialRef:
+    secretName: film-placeholder-credential
+    key: api-key
+  model:
+    # Not haiku-5-5: langchain-anthropic 1.7.5 in the image has no profile for
+    # it and caps output at 4096 tokens, which a written plan exceeds.
+    name: claude-haiku-4-5
+    contextWindow: 200000
+---
+apiVersion: konveyor.io/v1alpha1
+kind: Agent
+metadata:
+  name: lightspeed-plan-demo
+  labels:
+    # Konveyor-managed agents need Hub context, so the UI asks for an
+    # application and target branch when creating a run.
+    konveyor.io/managed: "true"
+spec:
+  # The Lightspeed agent-java image built from agentic-controller#365, which
+  # pins the runtime at fabianvf/lightspeed-agentic-sandbox@e0c9ad9.
+  image: localhost/agent-java:dev
+  gateways:
+  - ref: film-haiku
+  skillCards:
+  - ref: plan
+  execution:
+    maxTurns: 200

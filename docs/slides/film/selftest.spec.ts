@@ -8,7 +8,9 @@ import { caption, card, click, installOverlay, waiting } from "./helpers";
 
 test("film pipeline selftest", async ({ page, context }) => {
   await installOverlay(context);
-  await page.goto(new URL("./selftest.html", import.meta.url).href);
+  // Navigate inside a cut wait and go straight into the first card, like the
+  // film: a late overlay restore must not leave the wait on and cut the card.
+  await waiting(page, "cut", () => page.goto(new URL("./selftest.html", import.meta.url).href));
   await click(page, "#button");
   for (const [i, c] of captions.entries()) {
     if (c.card) await card(page, c.id);

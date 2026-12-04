@@ -15,6 +15,7 @@ cd "$(dirname "$0")"
 spec=${1:-film}
 if [ "$spec" = film ]; then
   : "${NS:=konveyor-tackle}" "${REPO:=fabianvf/coolstore}"
+  export KONVEYOR_URL="${KONVEYOR_URL:-http://localhost:18081}" AGENT="${AGENT:-lightspeed-plan-demo}" APP="${APP:-Coolstore}"
   # Fresh output branches per take: the harness pushes the plan to the first,
   # the second carries the hostile fixture (docs/demo-migration-notes.txt).
   take=$(date +%Y%m%d-%H%M)
@@ -41,6 +42,13 @@ video=$(find out/raw -name '*.webm' | head -1)
 node edit.mjs "$video" out/lightspeed-demo.mp4 out/timings.json
 if [ "$spec" = film ]; then
   node notes.mjs out/timings.json ../lightspeed-2026-12-08.md
+  # Ready to present: the deck as HTML (the video only plays there, not in
+  # PDF), with the film and the images it uses beside it.
+  mkdir -p out/present
+  cp out/lightspeed-demo.mp4 ../*.svg out/present/
+  npx --yes @marp-team/marp-cli --html --theme ../konveyor-theme.css --allow-local-files \
+    ../lightspeed-2026-12-08.md -o out/present/lightspeed-2026-12-08.html </dev/null
+  echo "open out/present/lightspeed-2026-12-08.html, p for presenter view"
 else
   node selftest-check.mjs out/timings.json
 fi

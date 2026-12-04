@@ -5,6 +5,7 @@ import { captions } from "./captions.mjs";
 
 const t = JSON.parse(readFileSync(process.argv[2], "utf8"));
 const times = captions.map((_, i) => t.captions[i + 1]);
+if (times[0] > 3) throw new Error(`the opening card first appears at ${times[0]}s, it was cut`);
 const missing = captions.filter((_, i) => times[i] === undefined).map((c) => c.id);
 if (missing.length) throw new Error(`captions not found in the video: ${missing.join(", ")}`);
 for (let i = 1; i < times.length; i++) {

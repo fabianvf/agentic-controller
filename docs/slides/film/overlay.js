@@ -34,6 +34,10 @@
     return e;
   };
   const level = (v) => [0, 85, 170, 255][v & 3];
+  // What the spec has set on this page. The restore in start() is async, so
+  // it must not overwrite a newer call with its older snapshot: a stale
+  // "waiting" there would cut everything after it.
+  const touched = { waiting: false, index: false };
 
   const ov = {
     note(text, rect, ours, index) {
@@ -47,10 +51,10 @@
       e.innerHTML = ours ? '<span class="ours">Our change</span><span></span>' : "<span></span>";
       e.lastChild.textContent = text;
       const w = e.offsetWidth, h = e.offsetHeight, gap = 22, W = innerWidth, H = innerHeight;
+      // Right of the target, else below it, else above: never on top of it.
       let left = rect.x + rect.width + gap, top = rect.y + rect.height / 2 - h / 2;
-      if (left + w > W - 12) left = rect.x - gap - w;
-      if (left < 12) {
-        left = Math.min(Math.max(12, rect.x), W - w - 12);
+      if (left + w > W - 12) {
+        left = Math.min(Math.max(12, rect.x + rect.width - w), W - w - 12);
         top = rect.y + rect.height + gap;
         if (top + h > H - 40) top = rect.y - gap - h;
       }
@@ -84,6 +88,7 @@
     },
     // mode: "" (not waiting), "cut", or "fast"
     waiting(mode) {
+      touched.waiting = true;
       const w = el("__ov-wait");
       w.style.display = mode ? "block" : "none";
       w.style.background = mode === "fast" ? "#00ffff" : "#ff00ff";
@@ -92,6 +97,7 @@
       f.style.display = mode === "fast" ? "block" : "none";
     },
     index(i) {
+      touched.index = true;
       el("__ov-idx").style.background = `rgb(${level(i >> 4)},${level(i >> 2)},${level(i)})`;
     },
   };
@@ -101,12 +107,23 @@
     const style = document.createElement("style");
     style.textContent = css;
     document.head.append(style);
+    // Playwright's recorder only takes a frame when the page repaints, so on
+    // a still page a card or caption can be drawn and never reach the video.
+    // One near-invisible pixel that changes every frame keeps it painting.
+    const tick = el("__ov-tick");
+    Object.assign(tick.style, { position: "fixed", top: "0", left: "0", width: "1px", height: "1px", zIndex: "2147483647", pointerEvents: "none" });
+    let n = 0;
+    const paint = () => {
+      tick.style.background = `rgba(0,0,0,${(n++ % 2) * 0.01 + 0.01})`;
+      requestAnimationFrame(paint);
+    };
+    requestAnimationFrame(paint);
     // The spec's state survives navigations: re-apply it on every page.
     const s = await window.__overlayState?.();
     if (!s) return;
-    ov.waiting(s.waiting);
+    if (!touched.waiting) ov.waiting(s.waiting);
     ov.cursor(s.cursor.x, s.cursor.y, false);
-    ov.index(s.index);
+    if (!touched.index) ov.index(s.index);
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();
