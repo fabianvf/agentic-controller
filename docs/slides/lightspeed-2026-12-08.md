@@ -46,10 +46,17 @@ entirely.
 
 # A real run
 
-- Planning: a question answered mid-run, steering consumed while the agent works, plan reviewed and pushed
-- Then a hostile tool result, rejected before the next model call and before any viewer saw it
+<video src="lightspeed-2026-11-18-demo.mp4" controls width="880" style="display:block;margin:0 auto"></video>
 
-Play the Nov 18 demo recording (4:16, silent, narrated live)
+<!--
+4:16, silent, narrate live. The video file is not in the repo; render the
+deck with marp --html next to a local copy of the mp4.
+
+- Planning: a question answered mid-run, steering consumed while the agent
+  works, plan reviewed and pushed
+- Then a hostile tool result, rejected before the next model call and
+  before any viewer saw it
+-->
 
 <!--
 Both runs are real AgentRuns recorded Nov 18, frozen at runtime 451818c and
