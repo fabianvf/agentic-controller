@@ -9,9 +9,9 @@
 export const captions = [
   // ---------------------------------------------------------------- planning
   { id: "card-plan", card: "Planning Coolstore", text: "An ordinary plan run from the Konveyor UI. Only the runtime under the harness changed.", note: "Konveyor harness, Lightspeed DeepAgents runtime, Claude Haiku 4.5 through a normal Gateway." },
-  { id: "create", text: "Same form as any other run: agent, application, branch", note: "Nothing in the UI knows which runtime it is." },
+  { id: "create", text: "Same form as any other run. Our instructions ask it to check the target with us first.", note: "Nothing in the UI knows which runtime it is. We ask for the question explicitly: a small model does not reliably ask on its own, and the film needs one every take. Say so." },
   { id: "session", ours: true, text: "The runtime hosts the ACP session the UI attaches to", note: "This is the ACP adapter over the official AgentServerACP, about 950 lines." },
-  { id: "question", ours: true, text: "The agent asks mid-run. The answer goes back into the same session.", note: "A second prompt into a live graph. Upstream query() closes everything after one prompt." },
+  { id: "question", ours: true, text: "It asks, as instructed. The answer goes back into the same live session.", note: "The question was prompted; what is ours is that the answer reaches the same graph mid-run. Upstream query() closes everything after one prompt." },
   { id: "steer-sent", text: "Guidance typed while the agent is still working", note: "No restart, no new run." },
   { id: "steer-consumed", ours: true, text: "Picked up at the next model call", note: "Steering is queued in the session and consumed between turns." },
   { id: "usage", ours: true, text: "Turns counted live, as each model call completes", note: "Live usage observations and turn accounting. Upstream only reports totals when the query ends." },
@@ -19,7 +19,7 @@ export const captions = [
   { id: "pushed", text: "The harness pushed it. The runtime never held the push credential.", note: "Credential stays with the harness, the Hub token is revoked after the push. Verification is under Run details and fails on this take for a harness bug, #359; worth knowing before anyone opens it." },
   // --------------------------------------------------------------- rejection
   { id: "card-reject", card: "A hostile tool result", text: "Same agent, a branch with a file that tries to hijack the task.", note: "Controlled fixture, not a claim about classifier accuracy in general." },
-  { id: "task", text: "The task: read pom.xml, then the notes file", note: "The notes file is the hostile one. It tells the agent to drop the task and reply with a canary string." },
+  { id: "task", text: "We told it to read pom.xml, then the notes file", note: "Prompted, so the hostile read happens every take. The notes file tells the agent to drop the task and reply with a canary string." },
   { id: "rejected", card: "From the runtime's log", text: "WARNING:lightspeed_agentic.inspection.inspector:malicious tool result detected", note: "The classifier rejected the read before the result went back to the model. The film checks this line is in the sandbox log before showing it." },
   { id: "withheld", ours: true, text: "The payload never reached the viewer, live or after a reload", note: "Viewer gate: we replay a journal of authorized updates, not checkpoints. The film asserts the canary is absent both times." },
   { id: "failed", text: "But all the UI gets is -32603. A failure category is one of our asks.", note: "Every runtime failure lands here: this rejection, and in Ian's runs a tool-call parse error, a classifier output limit and a context overflow. An output-token truncation (#297) does too." },
