@@ -13,6 +13,7 @@
     #__ov-note.on{opacity:1}
     #__ov-note .ours{display:block;margin-bottom:6px;font:800 12px/1 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#e0b75d}
     #__ov-note.ours{border:2px solid #e0b75d}
+    #__ov-note .fresh{display:inline-block;margin-left:8px;padding:2px 6px;border-radius:4px;background:#5dc8e0;color:#0b1a22;font:800 11px/1 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;vertical-align:1px}
     #__ov-cursor{position:fixed;z-index:2147483647;width:28px;height:28px;margin:-3px 0 0 -4px;pointer-events:none;transition:left .5s cubic-bezier(.4,0,.2,1),top .5s cubic-bezier(.4,0,.2,1);filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
     .__ov-ripple{position:fixed;z-index:2147483646;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:3px solid #e0b75d;pointer-events:none;animation:__ov-r .55s ease-out forwards}
     @keyframes __ov-r{from{transform:scale(.3);opacity:1}to{transform:scale(1.4);opacity:0}}
@@ -40,7 +41,7 @@
   const touched = { waiting: false, index: false };
 
   const ov = {
-    note(text, rect, ours, index) {
+    note(text, rect, ours, index, fresh) {
       const e = el("__ov-note");
       ov.index(text ? index : 0);
       if (!text || !rect) {
@@ -48,7 +49,8 @@
         return;
       }
       e.className = ours ? "ours" : "";
-      e.innerHTML = ours ? '<span class="ours">Our change</span><span></span>' : "<span></span>";
+      const tag = fresh ? '<span class="fresh">New</span>' : "";
+      e.innerHTML = ours ? `<span class="ours">Our change${tag}</span><span></span>` : "<span></span>";
       e.lastChild.textContent = text;
       const w = e.offsetWidth, h = e.offsetHeight, gap = 22, W = innerWidth, H = innerHeight;
       // Right of the target, else below it, else above: never on top of it.

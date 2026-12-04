@@ -73,7 +73,7 @@ export async function caption(page: Page, id: string, target?: string | Locator,
   }
   rect ??= { x: state.cursor.x - 10, y: state.cursor.y - 10, width: 20, height: 20 };
   state.index = c.index;
-  await ov(page, "note", c.text, rect, !!c.ours, c.index);
+  await ov(page, "note", c.text, rect, !!c.ours, c.index, !!c.fresh);
   // Roughly reading speed, with a floor.
   await page.waitForTimeout(hold ?? Math.max(2500, c.text.length * 55));
   state.index = 0;

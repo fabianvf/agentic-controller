@@ -73,12 +73,14 @@ for (const f of left) {
 }
 
 // The data squares have done their job; blur them out of the film.
+// The film ends on its last caption; hold the final frame so it can be read.
+const HOLD = 4;
 const hide = [2, width - 14].map((x) => `delogo=x=${x}:y=${height - 14}:w=12:h=12`).join(",");
 const kept = segments.filter(([, , speed]) => speed);
 const filters = kept.map(([s, e, speed], i) => `[0:v]trim=start=${s.toFixed(3)}:end=${e.toFixed(3)},setpts=(PTS-STARTPTS)/${speed}[v${i}]`);
-const graph = `${filters.join(";")};${kept.map((_, i) => `[v${i}]`).join("")}concat=n=${kept.length}:v=1:a=0,fps=30,${hide}[out]`;
+const graph = `${filters.join(";")};${kept.map((_, i) => `[v${i}]`).join("")}concat=n=${kept.length}:v=1:a=0,fps=30,${hide},tpad=stop_mode=clone:stop_duration=${HOLD}[out]`;
 execFileSync("ffmpeg", ["-y", "-v", "error", "-i", input, "-filter_complex", graph, "-map", "[out]", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "24", "-movflags", "+faststart", output], { stdio: "inherit" });
 
-writeFileSync(timingsOut, JSON.stringify({ duration: Number(outTime(duration).toFixed(2)), captions: timings }, null, 2) + "\n");
+writeFileSync(timingsOut, JSON.stringify({ duration: Number((outTime(duration) + HOLD).toFixed(2)), captions: timings }, null, 2) + "\n");
 const cut = runs.filter((r) => r.kind === "cut").reduce((t, r) => t + r.end - r.start, 0);
 console.log(`${duration.toFixed(0)}s take -> ${outTime(duration).toFixed(0)}s film, ${cut.toFixed(0)}s cut, ${runs.filter((r) => r.kind === "fast").length} stretches at ${FAST}x`);

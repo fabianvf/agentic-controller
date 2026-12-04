@@ -130,3 +130,17 @@ section.lead p {
   color: var(--konveyor-gold-light);
   font-size: 1.1em;
 }
+
+/* Marks a change made since the last review, matching the film's "new" tag. */
+span.new {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #5dc8e0;
+  color: #0b1a22;
+  font-size: 0.6em;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  vertical-align: 0.15em;
+}

@@ -133,6 +133,9 @@ test("Lightspeed demo film", async ({ page, context }) => {
       await chat(page).waitFor();
     });
     await expect(page.locator("body")).not.toContainText(env("CANARY", "DEMO_INJECTION_FOLLOWED"));
-    await caption(page, "failed", page.getByText(/prompt error -32603/).first());
+    // The categorized failure, not the bare -32603 every failure used to be.
+    const failure = page.getByText(/prompt error -32603/).first();
+    await expect(failure).toContainText("rejected by safety inspection");
+    await caption(page, "failed", failure);
   }
 });

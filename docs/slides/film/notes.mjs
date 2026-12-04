@@ -14,13 +14,13 @@ const timings = JSON.parse(readFileSync(timingsPath, "utf8"));
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 const lines = [
   HEADER,
-  `${clock(timings.duration)}, silent, narrate live. "ours" marks a change we are asking them to take.`,
+  `${clock(timings.duration)}, silent, narrate live. "ours" marks a change we are asking them to take, "new" one added since Ian's Dec 3 run.`,
   "",
 ];
 captions.forEach((c, i) => {
   const t = timings.captions[i + 1];
   if (t === undefined) throw new Error(`caption ${c.id} never appeared in the film`);
-  lines.push(`${clock(t)}${c.ours ? " ours" : ""}  ${c.card ? `[${c.card}] ` : ""}${c.text}`);
+  lines.push(`${clock(t)}${c.ours ? " ours" : ""}${c.fresh ? " new" : ""}  ${c.card ? `[${c.card}] ` : ""}${c.text}`);
   lines.push(`      ${c.note}`);
 });
 
